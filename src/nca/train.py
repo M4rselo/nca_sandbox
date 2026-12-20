@@ -126,7 +126,7 @@ class PoolTrainer(Trainer):
 
     Dzięki temu w puli gromadzą się stany, które przeszły już setki
     i tysiące kroków, i model uczy się utrzymywać wzorzec, a nie tylko
-    go wyhodować.
+    go stworzyc.
 
     Args:
         pool_size: liczba stanów w puli.
@@ -155,6 +155,6 @@ class PoolTrainer(Trainer):
 
         state, loss = self._optimize(batch)
 
-        # Wyniki (już odłączone od grafu) wracają do puli.
+        # Wyniki wracają do puli.
         self.pool[idx] = state
         return loss, state
