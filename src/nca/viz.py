@@ -1,6 +1,8 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
+import math
+from collections.abc import Sequence
 from IPython.display import clear_output
 
 from nca.model import ALPHA_CHANNEL
@@ -10,6 +12,47 @@ def to_rgb(x: torch.Tensor) -> np.ndarray:
     """Nakłada premultiplikowany stan RGBA na białe tło do wyświetlenia."""
     rgb, alpha = x[:ALPHA_CHANNEL], x[ALPHA_CHANNEL : ALPHA_CHANNEL + 1]
     return (rgb + 1 - alpha).clamp(0, 1).permute(1, 2, 0).cpu().numpy()
+
+
+def show_states(states: torch.Tensor, titles: Sequence[str] | None = None,
+                ncols: int | None = None, panel_size: float = 2.0) -> plt.Figure:
+    """Rysuje siatkę stanów jako obrazy RGB na białym tle.
+
+    Args:
+        states: stany o kształcie (N, C, H, W), gdzie C >= 4.
+        titles: podpisy kolejnych obrazów. Domyślnie indeksy stanów.
+        ncols: liczba kolumn siatki. Domyślnie wszystkie stany w jednym rzędzie.
+        panel_size: rozmiar jednego obrazu w calach.
+
+    Returns:
+        Figura z narysowaną siatką.
+
+    Raises:
+        ValueError: gdy liczba podpisów różni się od liczby stanów.
+    """
+    
+    num_states = states.shape[0]
+    if ncols is None:
+        ncols = num_states
+    if titles is None:
+        titles = [f"[{i}]" for i in range(num_states)]
+    if len(titles) != num_states:
+        raise ValueError(f"Expected {num_states} titles, got {len(titles)}.")
+        
+    nrows = math.ceil(num_states / ncols)
+    figsize = (panel_size * ncols, panel_size * nrows)
+    fig, axes = plt.subplots(nrows, ncols, squeeze=False, figsize=figsize,
+                             layout="constrained")
+    
+    for ax, state, title in zip_longest(axes.flat, states, titles):
+        if state is not None:
+            ax.imshow(viz.to_rgb(state))
+            ax.set_title(title)
+            ax.axis("off")
+        else:
+            ax.set_visible(False)
+    
+    return fig
 
 
 class Plotter:
