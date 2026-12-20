@@ -12,3 +12,9 @@ wheels/
 # Jupyter
 .ipynb_checkpoints/
 
+
+# PyCharm
+.idea/
+
+# Model weights
+*.pt
