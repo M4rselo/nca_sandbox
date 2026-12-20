@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import math
+from matplotlib.axes import Axes
 from itertools import zip_longest
 from collections.abc import Sequence
 from IPython.display import clear_output
@@ -54,6 +55,38 @@ def show_states(states: torch.Tensor, titles: Sequence[str] | None = None,
             ax.set_visible(False)
     
     return fig
+
+
+def plot_loss(losses: Sequence[float], window: int | None = None, ax: Axes | None = None) -> Axes:
+    """Rysuje krzywą lossu w skali logarytmicznej.
+
+    Args:
+        losses: wartości lossu z kolejnych iteracji.
+        window: szerokość średniej kroczącej. Jeśli `None` albo większa
+            niż liczba punktów, średnia nie jest rysowana.
+        ax: osie do rysowania. Domyślnie tworzona jest nowa figura.
+
+    Returns:
+        Osie z narysowanym wykresem.
+    """
+    
+    if ax is None:
+        _, ax = plt.subplots()
+    
+    smooth = window is not None and window <= len(losses)
+    if smooth:
+        ax.plot(losses, alpha=0.3, lw=0.8, label="loss")
+        averaged = np.convolve(losses, np.ones(window) / window, mode="valid")
+        ax.plot(np.arange(window - 1, len(losses)), averaged, lw=2,
+                label=f"średnia krocząca ({window})")
+        ax.legend()
+    else:
+        ax.plot(losses, lw=1)
+
+    ax.set_yscale("log")
+    ax.set_xlabel("iteracja")
+    ax.set_ylabel("loss")
+    return ax
 
 
 class Plotter:
