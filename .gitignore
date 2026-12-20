@@ -12,3 +12,4 @@ wheels/
 # Jupyter
 .ipynb_checkpoints/
 
+notebooks/scratch/
