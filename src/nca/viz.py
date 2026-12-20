@@ -46,7 +46,7 @@ def show_states(states: torch.Tensor, titles: Sequence[str] | None = None,
     
     for ax, state, title in zip_longest(axes.flat, states, titles):
         if state is not None:
-            ax.imshow(viz.to_rgb(state))
+            ax.imshow(to_rgb(state))
             ax.set_title(title)
             ax.axis("off")
         else:
