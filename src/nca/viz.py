@@ -16,6 +16,25 @@ def to_rgb(x: torch.Tensor) -> np.ndarray:
     return (rgb + 1 - alpha).clamp(0, 1).permute(1, 2, 0).cpu().numpy()
 
 
+def draw_state(ax: Axes, state: torch.Tensor, title: str | None = None) -> Axes:
+    """Rysuje pojedynczy stan jako obraz RGB na białym tle.
+
+    Args:
+        ax: osie do rysowania.
+        state: stan o kształcie (C, H, W), gdzie C >= 4.
+        title: podpis obrazu. Domyslnie bez podpisu.
+ 
+    Returns:
+        Osie z narysowanym stanem.
+    """
+    
+    ax.imshow(to_rgb(state))
+    ax.set_title(title)
+    ax.axis("off")
+    
+    return ax
+
+
 def show_states(states: torch.Tensor, titles: Sequence[str] | None = None,
                 ncols: int | None = None, panel_size: float = 2.0) -> plt.Figure:
     """Rysuje siatkę stanów jako obrazy RGB na białym tle.
@@ -48,9 +67,7 @@ def show_states(states: torch.Tensor, titles: Sequence[str] | None = None,
     
     for ax, state, title in zip_longest(axes.flat, states, titles):
         if state is not None:
-            ax.imshow(to_rgb(state))
-            ax.set_title(title)
-            ax.axis("off")
+            draw_state(ax, state, title)
         else:
             ax.set_visible(False)
     
