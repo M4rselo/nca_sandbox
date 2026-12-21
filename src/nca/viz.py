@@ -22,7 +22,7 @@ def draw_state(ax: Axes, state: torch.Tensor, title: str | None = None) -> Axes:
     Args:
         ax: osie do rysowania.
         state: stan o kształcie (C, H, W), gdzie C >= 4.
-        title: podpis obrazu. Domyslnie bez podpisu.
+        title: podpis obrazu. Domyślnie bez podpisu.
  
     Returns:
         Osie z narysowanym stanem.
@@ -30,7 +30,8 @@ def draw_state(ax: Axes, state: torch.Tensor, title: str | None = None) -> Axes:
     
     ax.imshow(to_rgb(state))
     ax.set_title(title)
-    ax.axis("off")
+    ax.set_xticks([])
+    ax.set_yticks([])
     
     return ax
 
