@@ -5,6 +5,7 @@ from torch import nn
 
 from nca.model import ALPHA_CHANNEL
 from nca.viz import TrainPlotter
+from nca.simulate import damage_circles
 
 
 class Trainer:
@@ -115,7 +116,7 @@ class Trainer:
 
 
 class PoolTrainer(Trainer):
-    """Trener z pulą próbek (Eksperyment 2: "Learning what to persist").
+    """Trener z pulą próbek (eksperymenty 2 i 3).
 
     Zamiast zaczynać każdy batch od seeda, trener trzyma pulę `pool_size`
     stanów. W każdej iteracji:
@@ -123,23 +124,26 @@ class PoolTrainer(Trainer):
     1. losuje batch z puli,
     2. sortuje go malejąco po lossie i zastępuje najgorszą próbkę seedem,
        żeby model nie zapomniał, jak wyrosnąć od zera,
-    3. rozwija batch i wykonuje krok optymalizatora, jak `Trainer`,
-    4. zapisuje wyniki z powrotem do puli w tych samych miejscach.
-
-    Dzięki temu w puli gromadzą się stany, które przeszły już setki
-    i tysiące kroków, i model uczy się utrzymywać wzorzec, a nie tylko
-    go stworzyc.
+    3. uszkadza `num_damaged` najlepszych próbek, żeby model uczył się
+       regenerować wzorzec (eksperyment 3),
+    4. rozwija batch i wykonuje krok optymalizatora, jak `Trainer`,
+    5. zapisuje wyniki z powrotem do puli w tych samych miejscach.
 
     Args:
         pool_size: liczba stanów w puli.
+        num_damaged: liczba najlepszych próbek uszkadzanych w każdym batchu.
+            0 oznacza trening bez uszkodzeń (eksperyment 2).
         Pozostałe argumenty jak w `Trainer`.
     """
 
-    def __init__(self, *args, pool_size: int = 1024, **kwargs):
+    def __init__(self, *args, pool_size: int = 1024, num_damaged: int = 0, **kwargs):
         super().__init__(*args, **kwargs)
         if pool_size < self.batch_size:
             raise ValueError("pool_size must be at least batch_size")
+        if not 0 <= num_damaged < self.batch_size:
+            raise ValueError("num_damaged must be in [0, batch_size)")
 
+        self.num_damaged = num_damaged
         # Pula startuje z samych seedów, kształt (P, C, H, W).
         self.pool = self.seed.repeat(pool_size, 1, 1, 1)
 
@@ -154,6 +158,10 @@ class PoolTrainer(Trainer):
         idx, batch = idx[order], batch[order]
         batch[0] = self.seed
 
+        # Najlepsze próbki (koniec posortowanego batcha) dostają uszkodzenie.
+        if self.num_damaged > 0:
+            batch[-self.num_damaged :] = damage_circles(batch[-self.num_damaged :])
+            
         state, loss = self._optimize(batch)
 
         # Wyniki wracają do puli.
