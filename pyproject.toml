@@ -31,6 +31,18 @@ dev = [
     "ruff>=0.17.6",
 ]
 
+# PyPI ma dla Windowsa tylko buildy torcha na CPU, więc torch idzie z indeksu
+# PyTorcha z CUDA. Wymaga sterownika NVIDIA obsługującego CUDA >= 13.4.
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu134", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu134"
+url = "https://download.pytorch.org/whl/cu134"
+explicit = true
+
 [tool.ruff]
 line-length = 88
 
