@@ -5,8 +5,8 @@ import torch.nn.functional as F
 from torch import nn
 
 from nca.model import ALPHA_CHANNEL
-from nca.viz import Plotter
-
+#from nca.viz import Plotter
+#do odkomentowania i zmienienia na TrainPlotter po teście
 
 class Trainer:
     """Trenuje NCA do wyrastania z seeda w obraz docelowy.
@@ -25,11 +25,11 @@ class Trainer:
         plotter: obiekt do wizualizacji przebiegu treningu.
         plot_every: co ile iteracji rysować stan.
     """
-    
+    # do zmiany ustawienie plottera i type hint
     def __init__(self, model: nn.Module, target: torch.Tensor, seed: torch.Tensor,
                  optimizer: torch.optim.Optimizer, *, batch_size: int,
                  device: torch.device | str, steps_range: tuple[int, int] = (64, 96),
-                 plotter: Plotter, plot_every: int = 20):
+                 plot_every: int = 20, plotter):
 
         self.model = model
         self.optimizer = optimizer
@@ -49,12 +49,12 @@ class Trainer:
         for i in range(num_iterations):
             loss, state = self._train_step()
 
+            self.plotter.log(loss)
             if i % self.plot_every == 0:
-                self.plotter.plot(loss, state)
-            else:
-                self.plotter.update_stats(loss)
-        
-        
+                self.plotter.show(state)
+
+
+
     def _train_step(self) -> tuple[float, torch.Tensor]:
         batch = self.seed.expand(self.batch_size, -1, -1, -1)
         
