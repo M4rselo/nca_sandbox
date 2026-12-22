@@ -34,3 +34,32 @@ def record_rollout(
             states.append(x.clone())
 
     return torch.stack(states)
+
+
+def circle_masks(n: int, height: int, width: int,
+                 device: torch.device | str | None = None) -> torch.Tensor:
+    """Losowe maski kół o kształcie (n, 1, H, W), z True wewnątrz koła.
+
+    Współrzędne siatki są przeskalowane do [-1, 1]. Środki kół są losowane
+    z [-0.5, 0.5], a promienie z [0.1, 0.4], jak w kodzie autorów.
+    """
+    y = torch.linspace(-1, 1, height, device=device).view(1, height, 1)
+    x = torch.linspace(-1, 1, width, device=device).view(1, 1, width)
+    center = torch.empty(2, n, 1, 1, device=device).uniform_(-0.5, 0.5)
+    radius = torch.empty(n, 1, 1, device=device).uniform_(0.1, 0.4)
+
+    inside = ((x - center[0]) / radius) ** 2 + ((y - center[1]) / radius) ** 2 < 1
+    return inside.unsqueeze(1)
+
+
+def damage_circles(states: torch.Tensor) -> torch.Tensor:
+    """Zeruje w każdym stanie losowe koło, we wszystkich kanałach naraz.
+
+    Args:
+        states: stany o kształcie (B, C, H, W).
+
+    Returns:
+        Uszkodzone stany o tym samym kształcie.
+    """
+    n, _, height, width = states.shape
+    return states * ~circle_masks(n, height, width, device=states.device)
