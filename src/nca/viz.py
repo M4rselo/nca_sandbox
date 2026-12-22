@@ -75,6 +75,44 @@ def show_states(states: torch.Tensor, titles: Sequence[str] | None = None,
     return fig
 
 
+def show_channels(state: torch.Tensor, ncols: int = 8,
+                  panel_size: float = 1.6, cmap: str = "gray",
+                  vmin: float | None = None, vmax: float | None = None) -> plt.Figure:
+    """Rysuje każdy kanał stanu osobno jako mapę wartości.
+
+    Args:
+        state: stan o kształcie (C, H, W).
+        ncols: liczba kolumn siatki.
+        panel_size: rozmiar jednego pola w calach.
+        cmap: mapa kolorów.
+        vmin: dolna granica skali kolorów. Domyślnie dobierana dla każdego kanału.
+        vmax: górna granica skali kolorów. Domyślnie dobierana dla każdego kanału.
+
+    Returns:
+        Figura z narysowaną siatką kanałów.
+    """
+    num_channels = state.shape[0]
+    names = ["R", "G", "B", "alfa"] + [
+        f"ukryty {i}" for i in range(1, num_channels - ALPHA_CHANNEL)
+    ]
+
+    nrows = math.ceil(num_channels / ncols)
+    figsize = (panel_size * ncols, panel_size * nrows)
+    fig, axes = plt.subplots(
+        nrows, ncols, squeeze=False, figsize=figsize, layout="constrained"
+    )
+
+    for i, (ax, channel, name) in enumerate(zip(axes.flat, state, names)):
+        ax.imshow(channel.cpu(), cmap=cmap, vmin=vmin, vmax=vmax)
+        ax.set_title(f"{i}: {name}", fontsize=9)
+        ax.set_xticks([])
+        ax.set_yticks([])
+    for ax in axes.flat[num_channels:]:
+        ax.set_visible(False)
+
+    return fig
+
+
 def plot_loss(losses: Sequence[float], window: int | None = None, ax: Axes | None = None) -> Axes:
     """Rysuje krzywą lossu w skali logarytmicznej.
 
