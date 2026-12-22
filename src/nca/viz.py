@@ -146,11 +146,11 @@ class TrainPlotter:
                                        layout="constrained")
         fig.suptitle(f"{self.title}, iteracja {len(self.losses)}")
 
-        viz.plot_loss(self.losses, self.window, ax=axes["loss"])
+        plot_loss(self.losses, self.window, ax=axes["loss"])
 
         sample_ids = self.mosaic[1]
         for ax_id, state in zip(sample_ids, states):
-            viz.draw_state(axes[ax_id], state)
+            draw_state(axes[ax_id], state)
         for ax_id in sample_ids[len(states):]:
             axes[ax_id].set_visible(False)
 
