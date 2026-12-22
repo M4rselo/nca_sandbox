@@ -93,7 +93,7 @@ def plot_loss(losses: Sequence[float], window: int | None = None, ax: Axes | Non
     
     smooth = window is not None and window <= len(losses)
     if smooth:
-        ax.plot(losses, alpha=0.3, lw=0.8, label="loss")
+        ax.plot(losses, alpha=0.3, lw=0.8, label=f"loss: {losses[-1]:.4f}")
         averaged = np.convolve(losses, np.ones(window) / window, mode="valid")
         ax.plot(np.arange(window - 1, len(losses)), averaged, lw=2,
                 label=f"średnia krocząca ({window})")
