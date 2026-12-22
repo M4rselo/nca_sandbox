@@ -107,28 +107,52 @@ def plot_loss(losses: Sequence[float], window: int | None = None, ax: Axes | Non
     return ax
 
 
-class Plotter:
-    def __init__(self, title: str):
+class TrainPlotter:
+    """Podgląd treningu na żywo w notebooku: krzywa lossu i próbki z batcha.
+
+    Loss jest zapisywany w każdej iteracji przez `log`, a `show` rysuje
+    od nowa całą figurę w miejscu poprzedniej (przez `clear_output`),
+    więc klasa działa tylko w Jupyterze.
+
+    Args:
+        title: tytuł figury, uzupełniany o numer iteracji.
+        window: szerokość średniej kroczącej lossu.
+        num_samples: liczba próbek z batcha pokazywanych pod wykresem.
+        panel_size: rozmiar pola jednej próbki w calach.
+    """
+    
+    def __init__(self, title: str, window: int = 100, num_samples: int = 4, panel_size: float = 3.0):
         self.title = title
+        self.window = window
+        self.num_samples = num_samples
+        self.panel_size = panel_size
+        self.figsize = (panel_size * num_samples, panel_size * 2)
         self.losses = []
 
-    def update_stats(self, loss: float) -> None:
+        loss_cols = max(1, num_samples // 2)
+        self.mosaic = [
+            ["loss"] * loss_cols + ["."] * (num_samples - loss_cols),
+            [f"s{i}" for i in range(num_samples)],
+        ]
+
+        
+    def log(self, loss: float) -> None:
         self.losses.append(loss)
 
-    def plot(self, loss: float, state: torch.Tensor) -> None:
-        self.update_stats(loss)
-        iterations = range(1, len(self.losses) + 1)
+        
+    def show(self, states: torch.Tensor) -> None:
         clear_output(wait=True)
+        fig, axes = plt.subplot_mosaic(self.mosaic, figsize=self.figsize,
+                                       layout="constrained")
+        fig.suptitle(f"{self.title}, iteracja {len(self.losses)}")
 
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+        viz.plot_loss(self.losses, self.window, ax=axes["loss"])
 
-        ax1.plot(iterations, self.losses, label=f"Loss: {self.losses[-1]:.4f}")
-        ax1.set_xlabel("Iteration")
-        ax1.set_yscale("log")
-        ax1.set_title(self.title)
-        ax1.legend()
+        sample_ids = self.mosaic[1]
+        for ax_id, state in zip(sample_ids, states):
+            viz.draw_state(axes[ax_id], state)
+        for ax_id in sample_ids[len(states):]:
+            axes[ax_id].set_visible(False)
 
-        ax2.imshow(to_rgb(state[0]))
-        ax2.axis("off")
         plt.show()
         
