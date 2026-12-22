@@ -6,6 +6,7 @@ from torch import nn
 from nca.model import ALPHA_CHANNEL
 from nca.viz import TrainPlotter
 
+
 class Trainer:
     """Trenuje NCA do wyrastania z seeda w obraz docelowy.
 
@@ -26,11 +27,20 @@ class Trainer:
             każdym kroku optymalizatora.
     """
 
-    def __init__(self, model: nn.Module, target: torch.Tensor, seed: torch.Tensor,
-                 optimizer: torch.optim.Optimizer, *, batch_size: int,
-                 device: torch.device | str, steps_range: tuple[int, int] = (64, 96),
-                 plotter: TrainPlotter, plot_every: int = 20,
-                 scheduler: torch.optim.lr_scheduler.LRScheduler | None = None):
+    def __init__(
+        self,
+        model: nn.Module,
+        target: torch.Tensor,
+        seed: torch.Tensor,
+        optimizer: torch.optim.Optimizer,
+        *,
+        batch_size: int,
+        device: torch.device | str,
+        steps_range: tuple[int, int] = (64, 96),
+        plotter: TrainPlotter,
+        plot_every: int = 20,
+        scheduler: torch.optim.lr_scheduler.LRScheduler | None = None,
+    ):
 
         self.model = model
         self.optimizer = optimizer
@@ -44,7 +54,6 @@ class Trainer:
         self.steps_range = steps_range
         self.plot_every = plot_every
 
-
     def train(self, num_iterations: int) -> None:
         """Wykonuje `num_iterations` iteracji treningu."""
         self.model.train()
@@ -55,12 +64,10 @@ class Trainer:
             if i % self.plot_every == 0:
                 self.plotter.show(state)
 
-
     def _train_step(self) -> tuple[float, torch.Tensor]:
         batch = self.seed.expand(self.batch_size, -1, -1, -1)
         state, loss = self._optimize(batch)
         return loss, state
-
 
     def _optimize(self, batch: torch.Tensor) -> tuple[torch.Tensor, float]:
         """Rozwija batch, liczy loss i wykonuje krok optymalizatora.
@@ -84,7 +91,6 @@ class Trainer:
 
         return state.detach(), loss.item()
 
-
     def _per_sample_loss(self, state: torch.Tensor) -> torch.Tensor:
         """Zwraca MSE kanałów RGBA dla każdej próbki osobno, kształt (B,).
 
@@ -94,12 +100,10 @@ class Trainer:
         diff = state[:, : ALPHA_CHANNEL + 1] - self.target
         return diff.pow(2).mean(dim=(1, 2, 3))
 
-
     def _rollout(self, x: torch.Tensor, num_steps: int) -> torch.Tensor:
         for _ in range(num_steps):
             x = self.model(x)
         return x
-
 
     def _normalize_grads(self) -> None:
         # Normalizacja gradientu każdego parametru do normy 1 stabilizuje
@@ -138,7 +142,6 @@ class PoolTrainer(Trainer):
 
         # Pula startuje z samych seedów, kształt (P, C, H, W).
         self.pool = self.seed.repeat(pool_size, 1, 1, 1)
-
 
     def _train_step(self) -> tuple[float, torch.Tensor]:
         idx = torch.randperm(len(self.pool), device=self.pool.device)[: self.batch_size]

@@ -1,11 +1,12 @@
+import math
+from collections.abc import Sequence
+from itertools import zip_longest
+
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
-import math
-from matplotlib.axes import Axes
-from itertools import zip_longest
-from collections.abc import Sequence
 from IPython.display import clear_output
+from matplotlib.axes import Axes
 
 from nca.model import ALPHA_CHANNEL
 
@@ -23,21 +24,25 @@ def draw_state(ax: Axes, state: torch.Tensor, title: str | None = None) -> Axes:
         ax: osie do rysowania.
         state: stan o kształcie (C, H, W), gdzie C >= 4.
         title: podpis obrazu. Domyślnie bez podpisu.
- 
+
     Returns:
         Osie z narysowanym stanem.
     """
-    
+
     ax.imshow(to_rgb(state))
     ax.set_title(title)
     ax.set_xticks([])
     ax.set_yticks([])
-    
+
     return ax
 
 
-def show_states(states: torch.Tensor, titles: Sequence[str] | None = None,
-                ncols: int | None = None, panel_size: float = 2.0) -> plt.Figure:
+def show_states(
+    states: torch.Tensor,
+    titles: Sequence[str] | None = None,
+    ncols: int | None = None,
+    panel_size: float = 2.0,
+) -> plt.Figure:
     """Rysuje siatkę stanów jako obrazy RGB na białym tle.
 
     Args:
@@ -52,7 +57,7 @@ def show_states(states: torch.Tensor, titles: Sequence[str] | None = None,
     Raises:
         ValueError: gdy liczba podpisów różni się od liczby stanów.
     """
-    
+
     num_states = states.shape[0]
     if ncols is None:
         ncols = num_states
@@ -60,24 +65,30 @@ def show_states(states: torch.Tensor, titles: Sequence[str] | None = None,
         titles = [f"[{i}]" for i in range(num_states)]
     if len(titles) != num_states:
         raise ValueError(f"Expected {num_states} titles, got {len(titles)}.")
-        
+
     nrows = math.ceil(num_states / ncols)
     figsize = (panel_size * ncols, panel_size * nrows)
-    fig, axes = plt.subplots(nrows, ncols, squeeze=False, figsize=figsize,
-                             layout="constrained")
-    
+    fig, axes = plt.subplots(
+        nrows, ncols, squeeze=False, figsize=figsize, layout="constrained"
+    )
+
     for ax, state, title in zip_longest(axes.flat, states, titles):
         if state is not None:
             draw_state(ax, state, title)
         else:
             ax.set_visible(False)
-    
+
     return fig
 
 
-def show_channels(state: torch.Tensor, ncols: int = 8,
-                  panel_size: float = 1.6, cmap: str = "gray",
-                  vmin: float | None = None, vmax: float | None = None) -> plt.Figure:
+def show_channels(
+    state: torch.Tensor,
+    ncols: int = 8,
+    panel_size: float = 1.6,
+    cmap: str = "gray",
+    vmin: float | None = None,
+    vmax: float | None = None,
+) -> plt.Figure:
     """Rysuje każdy kanał stanu osobno jako mapę wartości.
 
     Args:
@@ -113,7 +124,9 @@ def show_channels(state: torch.Tensor, ncols: int = 8,
     return fig
 
 
-def plot_loss(losses: Sequence[float], window: int | None = None, ax: Axes | None = None) -> Axes:
+def plot_loss(
+    losses: Sequence[float], window: int | None = None, ax: Axes | None = None
+) -> Axes:
     """Rysuje krzywą lossu w skali logarytmicznej.
 
     Args:
@@ -125,16 +138,20 @@ def plot_loss(losses: Sequence[float], window: int | None = None, ax: Axes | Non
     Returns:
         Osie z narysowanym wykresem.
     """
-    
+
     if ax is None:
         _, ax = plt.subplots()
-    
+
     smooth = window is not None and window <= len(losses)
     if smooth:
         ax.plot(losses, alpha=0.3, lw=0.8, label=f"loss: {losses[-1]:.4f}")
         averaged = np.convolve(losses, np.ones(window) / window, mode="valid")
-        ax.plot(np.arange(window - 1, len(losses)), averaged, lw=2,
-                label=f"średnia krocząca ({window})")
+        ax.plot(
+            np.arange(window - 1, len(losses)),
+            averaged,
+            lw=2,
+            label=f"średnia krocząca ({window})",
+        )
         ax.legend()
     else:
         ax.plot(losses, lw=1)
@@ -158,8 +175,14 @@ class TrainPlotter:
         num_samples: liczba próbek z batcha pokazywanych pod wykresem.
         panel_size: rozmiar pola jednej próbki w calach.
     """
-    
-    def __init__(self, title: str, window: int = 100, num_samples: int = 4, panel_size: float = 3.0):
+
+    def __init__(
+        self,
+        title: str,
+        window: int = 100,
+        num_samples: int = 4,
+        panel_size: float = 3.0,
+    ):
         self.title = title
         self.window = window
         self.num_samples = num_samples
@@ -173,15 +196,14 @@ class TrainPlotter:
             [f"s{i}" for i in range(num_samples)],
         ]
 
-        
     def log(self, loss: float) -> None:
         self.losses.append(loss)
 
-        
     def show(self, states: torch.Tensor) -> None:
         clear_output(wait=True)
-        fig, axes = plt.subplot_mosaic(self.mosaic, figsize=self.figsize,
-                                       layout="constrained")
+        fig, axes = plt.subplot_mosaic(
+            self.mosaic, figsize=self.figsize, layout="constrained"
+        )
         fig.suptitle(f"{self.title}, iteracja {len(self.losses)}")
 
         plot_loss(self.losses, self.window, ax=axes["loss"])
@@ -189,8 +211,7 @@ class TrainPlotter:
         sample_ids = self.mosaic[1]
         for ax_id, state in zip(sample_ids, states):
             draw_state(axes[ax_id], state)
-        for ax_id in sample_ids[len(states):]:
+        for ax_id in sample_ids[len(states) :]:
             axes[ax_id].set_visible(False)
 
         plt.show()
-        
